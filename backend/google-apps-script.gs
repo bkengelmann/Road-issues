@@ -17,8 +17,8 @@ const HEADERS = ['Received', 'Reference', 'Created', 'Latitude', 'Longitude', 'P
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
   try {
+    lock.waitLock(20000);
     const r = JSON.parse(e.postData.contents);
     if (r.website) return json_({ ok: true });                      // spam trap field was filled
     if (!r.id || typeof r.lat !== 'number' || typeof r.lng !== 'number' || !r.description) {
@@ -50,7 +50,7 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
-    lock.releaseLock();
+    try { lock.releaseLock(); } catch (e) { /* lock was never taken */ }
   }
 }
 

@@ -19,6 +19,8 @@ Independent project. Not affiliated with any government agency.
 
 Map tiles come from OpenStreetMap and search from Nominatim. Both are free and need no key, but their usage policies only cover light use: search runs only when someone presses Find, at most once a second. A real public launch should switch `tileUrl` and `nominatimUrl` to a paid provider (MapTiler, Stadia, LocationIQ and others have free tiers in the tens of thousands of requests a month).
 
+The Map / Aerial switch (top right of each map) shows USDA aerial photos from the USGS National Map. They're public domain and need no key, but cover the US only, and around Sioux Falls the sharpest tiles are zoom 16, so the photo softens when you zoom in close. The choice is remembered on the device. Settings are `aerialUrl`, `aerialAttribution` and `aerialMaxNativeZoom` in `config.js`; leave `aerialUrl` blank to hide the switch.
+
 Intersection search looks up both streets near the visible map and finds where they meet. It works best with the city added (`41st & Louise, Sioux Falls`) or with the map already showing the right area.
 
 ## Tests

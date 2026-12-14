@@ -19,5 +19,12 @@ window.CC_CONFIG = {
   // launch should switch to a paid tile/search provider (see README).
   tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  nominatimUrl: 'https://nominatim.openstreetmap.org'
+  nominatimUrl: 'https://nominatim.openstreetmap.org',
+
+  // Aerial photos: USGS National Map imagery (public domain, no key needed,
+  // US only). The sharpest tiles it serves around Sioux Falls are zoom 16,
+  // so closer in the photo is enlarged and gets softer.
+  aerialUrl: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+  aerialAttribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>',
+  aerialMaxNativeZoom: 16
 };

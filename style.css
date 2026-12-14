@@ -254,6 +254,17 @@ textarea:focus, .field input:focus, select:focus, .search input:focus { outline:
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 .leaflet-container { font-family: var(--body); }
+
+/* Map / Aerial switch */
+#map .leaflet-top.leaflet-right { top: 68px; }
+.cc-layers.leaflet-bar { display: flex; border: 2px solid var(--asphalt); border-radius: 10px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+.cc-layers button {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 64px; height: 40px; padding: 0 12px; text-align: center;
+  font: 700 15px/40px var(--head); letter-spacing: .06em; text-transform: uppercase; background: #fff; color: var(--ink);
+}
+.cc-layers button + button { border-left: 2px solid var(--asphalt); }
+.cc-layers button[aria-pressed="true"] { background: var(--sign); }
+.cc-layers button:focus-visible { outline: 3px solid var(--cone); outline-offset: -3px; }
 .leaflet-control-attribution { font-size: 10px; }
 
 @media (min-width: 900px) {

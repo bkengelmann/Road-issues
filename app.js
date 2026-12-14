@@ -1,7 +1,7 @@
 // Close Call: screens and wiring.
 (function () {
   'use strict';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const C = window.CC_CONFIG || {};
   const G = window.CCGeo;
   const S = window.CCStore;
@@ -125,13 +125,67 @@
   let map, pin;
   const pinIcon = L.divIcon({ className: 'pin', html: '<span class="pin-head"></span><span class="pin-stem"></span>', iconSize: [34, 48], iconAnchor: [17, 46] });
 
+  // Street map / aerial photo switch. The choice is shared by both maps and remembered.
+  const layerMaps = [];
+  let baseChoice = localStorage.getItem('cc_layer') === 'aerial' ? 'aerial' : 'street';
+
+  function addBaseLayers(m) {
+    const street = L.tileLayer(C.tileUrl, { maxZoom: 19, attribution: C.tileAttribution });
+    const aerial = C.aerialUrl ? L.tileLayer(C.aerialUrl, {
+      maxZoom: 19, maxNativeZoom: C.aerialMaxNativeZoom || 16, attribution: C.aerialAttribution || ''
+    }) : null;
+    const entry = { m, street, aerial, ctl: null };
+    layerMaps.push(entry);
+    if (aerial) {
+      const Ctl = L.Control.extend({
+        options: { position: 'topright' },
+        onAdd() {
+          const box = L.DomUtil.create('div', 'cc-layers leaflet-bar');
+          box.setAttribute('role', 'group');
+          box.setAttribute('aria-label', 'Map style');
+          box.innerHTML = '<button type="button" data-layer="street" aria-pressed="false">Map</button>' +
+            '<button type="button" data-layer="aerial" aria-pressed="false">Aerial</button>';
+          L.DomEvent.disableClickPropagation(box);
+          L.DomEvent.disableScrollPropagation(box);
+          box.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-layer]');
+            if (b) setBase(b.dataset.layer);
+          });
+          return box;
+        }
+      });
+      entry.ctl = new Ctl().addTo(m);
+    }
+    applyBase(entry);
+  }
+
+  function applyBase(entry) {
+    const useAerial = baseChoice === 'aerial' && entry.aerial;
+    const on = useAerial ? entry.aerial : entry.street;
+    const off = useAerial ? entry.street : entry.aerial;
+    if (off && entry.m.hasLayer(off)) entry.m.removeLayer(off);
+    if (!entry.m.hasLayer(on)) on.addTo(entry.m);
+    entry.m.getContainer().classList.toggle('is-aerial', !!useAerial);
+    if (entry.ctl) {
+      entry.ctl.getContainer().querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.layer === (useAerial ? 'aerial' : 'street')));
+      });
+    }
+  }
+
+  function setBase(which) {
+    baseChoice = which === 'aerial' ? 'aerial' : 'street';
+    try { localStorage.setItem('cc_layer', baseChoice); } catch (e) { /* ignore */ }
+    layerMaps.forEach(applyBase);
+  }
+
   function initMap() {
     let last = null;
     try { last = JSON.parse(localStorage.getItem('cc_view') || 'null'); } catch (e) { /* ignore */ }
     map = L.map('map', { doubleClickZoom: false, zoomControl: true, attributionControl: true })
       .setView(last ? last.c : C.defaultCenter, last ? last.z : C.defaultZoom);
     map.zoomControl.setPosition('bottomright');
-    L.tileLayer(C.tileUrl, { maxZoom: 19, attribution: C.tileAttribution }).addTo(map);
+    addBaseLayers(map);
     map.on('click', (e) => setLoc(e.latlng, 'tap'));
     map.on('moveend', () => {
       const c = map.getCenter();
@@ -407,7 +461,7 @@
   function initReviewMap() {
     rmap = L.map('rmap', { doubleClickZoom: false, zoomControl: true }).setView(C.defaultCenter, C.defaultZoom);
     rmap.zoomControl.setPosition('bottomright');
-    L.tileLayer(C.tileUrl, { maxZoom: 19, attribution: C.tileAttribution }).addTo(rmap);
+    addBaseLayers(rmap);
     rlayer = L.featureGroup().addTo(rmap);
   }
 

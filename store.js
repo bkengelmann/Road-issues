@@ -63,9 +63,11 @@
       redirect: 'follow'
     });
     if (!res.ok) throw new Error('Server answered ' + res.status);
+    // Only a clear {ok:true} counts. Apps Script answers a broken script with
+    // an HTML error page (status 200), which must not mark the report sent.
     let j = null;
-    try { j = await res.json(); } catch (e) { /* no body is fine */ }
-    if (j && j.ok === false) throw new Error(j.error || 'Server refused the report');
+    try { j = await res.json(); } catch (e) { /* not JSON */ }
+    if (!j || j.ok !== true) throw new Error((j && j.error) || 'Server did not confirm the report');
     r.sent = true;
     r.sentAt = new Date().toISOString();
     delete r.sendError;
