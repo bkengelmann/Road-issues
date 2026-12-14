@@ -159,13 +159,27 @@
     const f = (opt && opt.fetch) || fetch;
     return throttled(async () => {
       const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), (opt && opt.timeoutMs) || 12000) : null;
       try {
         const res = await f(url, ctl ? { signal: ctl.signal } : {});
         if (!res.ok) throw new Error('Search service answered ' + res.status);
         return await res.json();
       } finally { if (timer) clearTimeout(timer); }
     });
+  }
+
+  const HAS_DIR = /^(n|s|e|w|ne|nw|se|sw|north|south|east|west)\.?\s/i;
+
+  // Do these street lines mostly run north-south?
+  function runsNorthSouth(lines) {
+    let ns = 0, ew = 0;
+    for (const l of lines) {
+      for (let i = 0; i < l.length - 1; i++) {
+        ns += Math.abs(l[i + 1][0] - l[i][0]);
+        ew += Math.abs(l[i + 1][1] - l[i][1]) * Math.cos(l[i][0] * D);
+      }
+    }
+    return ns > ew;
   }
 
   function viewboxParam(vb) { return vb ? vb.join(',') : null; } // [west, north, east, south]
@@ -178,16 +192,35 @@
       };
       if (opt.countryCodes) p.countrycodes = opt.countryCodes;
       if (opt.viewbox) { p.viewbox = viewboxParam(opt.viewbox); p.bounded = parts.city ? 0 : 1; }
-      const rows = await get(opt, '/search', p);
+      const rows = await get(Object.assign({}, opt, { timeoutMs: 20000 }), '/search', p);
       return (rows || [])
         .filter((r) => r.category === 'highway' || (r.geojson && /Line/.test(r.geojson.type)))
         .flatMap((r) => linesFromGeojson(r.geojson));
     };
-    const la = await run(parts.a);
+    let la = await run(parts.a);
     if (!la.length) return [];
-    const lb = await run(parts.b);
+    let lb = await run(parts.b);
     if (!lb.length) return [];
-    const hits = findCrossings(la, lb, { center: opt.center });
+    let hits = findCrossings(la, lb, { center: opt.center });
+    // OSM often names the stretch you mean "South Louise Avenue" while a
+    // search for "Louise Ave" only returns pieces named exactly that, far
+    // away. If the streets don't meet, try the direction prefixes that fit
+    // the way the street runs, one at a time, and stop at the first hit.
+    if (!hits.length) {
+      for (const side of ['b', 'a']) {
+        const name = parts[side];
+        if (HAS_DIR.test(name)) continue;
+        const lines = side === 'a' ? la : lb;
+        for (const dir of runsNorthSouth(lines) ? ['South', 'North'] : ['West', 'East']) {
+          const more = await run(dir + ' ' + name);
+          if (!more.length) continue;
+          if (side === 'a') la = la.concat(more); else lb = lb.concat(more);
+          hits = findCrossings(la, lb, { center: opt.center });
+          if (hits.length) break;
+        }
+        if (hits.length) break;
+      }
+    }
     const label = tidy(parts.a) + ' & ' + tidy(parts.b) + (parts.city ? ', ' + tidy(parts.city) : '');
     return hits.slice(0, 5).map((h) => ({ lat: h.lat, lng: h.lng, label, full: label, kind: 'intersection' }));
   }
@@ -199,7 +232,10 @@
     if (!text) return [];
     const inter = parseIntersection(text);
     if (inter) {
-      const hits = await intersection(inter, opt);
+      // The street lookups ask for whole street shapes, which can be slow
+      // or refused. If they fail, still try a plain search below.
+      let hits = [];
+      try { hits = await intersection(inter, opt); } catch (e) { hits = []; }
       if (hits.length) return hits;
     }
     const p = { format: 'jsonv2', q: text, limit: 6, addressdetails: 1 };

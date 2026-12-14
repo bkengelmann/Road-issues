@@ -1,7 +1,7 @@
 // Close Call: screens and wiring.
 (function () {
   'use strict';
-  const VERSION = '1.1.1';
+  const VERSION = '1.1.3';
   const C = window.CC_CONFIG || {};
   const G = window.CCGeo;
   const S = window.CCStore;
