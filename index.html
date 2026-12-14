@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1d20">
+<meta name="description" content="Report a near miss or a road hazard on the map, before it turns into a crash.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Close Call">
+<title>Close Call · Report a road hazard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="sign" aria-hidden="true"><svg viewBox="96 96 320 320"><rect x="116" y="116" width="280" height="280" rx="30" transform="rotate(45 256 256)" fill="#f3b61f" stroke="#0e0f11" stroke-width="16"/><path d="M276 362V300" stroke="#1b1d20" stroke-width="30" stroke-linecap="round"/><path d="M244 304L276 252L308 304Z" fill="#1b1d20" stroke="#1b1d20" stroke-width="8" stroke-linejoin="round"/><path d="M128 222H196" stroke="#e4572e" stroke-width="30" stroke-linecap="round"/><path d="M192 190L244 222L192 254Z" fill="#e4572e" stroke="#e4572e" stroke-width="8" stroke-linejoin="round"/><path d="M262 196l10 -26M290 210l22 -16M298 238l26 0" stroke="#1b1d20" stroke-width="12" stroke-linecap="round"/></svg></span>
+    <div>
+      <h1>Close Call</h1>
+      <p class="tag">Report it before it's a crash</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ REPORT ============ -->
+  <section id="view-report" class="view active" aria-label="Report a hazard">
+    <div id="step-map" class="step active">
+      <div class="mapwrap">
+        <div id="map" aria-label="Map. Tap to place the pin."></div>
+        <form id="searchForm" class="search" role="search" autocomplete="off">
+          <input id="q" type="search" enterkeyhint="search" placeholder="Address or intersection" aria-label="Address or intersection">
+          <button type="submit" class="btn find" id="findBtn">Find</button>
+          <button type="button" id="locate" class="btn icon" aria-label="Use my location" title="Use my location">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+        <ul id="results" class="results" hidden></ul>
+        <p class="hint" id="mapHint">Search, or tap the map. Drag the pin to the exact spot.</p>
+      </div>
+      <div class="placebar">
+        <div class="placetext">
+          <span class="eyebrow">Location</span>
+          <strong id="placeLabel">No spot picked yet</strong>
+          <span id="placeCoords" class="muted"></span>
+        </div>
+        <button id="toForm" class="btn primary" disabled>Next</button>
+      </div>
+    </div>
+
+    <div id="step-form" class="step scroll">
+      <form id="reportForm" novalidate>
+        <div class="locline">
+          <div>
+            <span class="eyebrow">Location</span>
+            <strong id="formPlace"></strong>
+          </div>
+          <button type="button" id="changeSpot" class="btn ghost">Change</button>
+        </div>
+
+        <fieldset class="block" id="fs-category">
+          <legend>What kind of problem? <span class="req">Required</span></legend>
+          <div class="chips grid" data-name="category" data-single></div>
+          <p class="err" data-err="category"></p>
+        </fieldset>
+
+        <label class="block field" id="fs-description">
+          <span class="lbl">What's dangerous here? <span class="req">Required</span></span>
+          <textarea name="description" rows="4" maxlength="2000" placeholder="What you saw, which direction you were headed, and what almost happened."></textarea>
+          <p class="err" data-err="description"></p>
+        </label>
+
+        <label class="block field">
+          <span class="lbl">What would make it safer? <span class="opt">Optional</span></span>
+          <textarea name="improvement" rows="2" maxlength="1000" placeholder="A longer turn lane, a sign, trimming trees, a crosswalk…"></textarea>
+        </label>
+
+        <fieldset class="block">
+          <legend>When is it worst? <span class="opt">Pick any</span></legend>
+          <div class="chips" data-name="when"></div>
+        </fieldset>
+
+        <fieldset class="block">
+          <legend>Conditions <span class="opt">Pick any</span></legend>
+          <div class="chips" data-name="conditions"></div>
+        </fieldset>
+
+        <fieldset class="block">
+          <legend>How do you travel there? <span class="opt">Pick any</span></legend>
+          <div class="chips" data-name="modes"></div>
+        </fieldset>
+
+        <div class="block field">
+          <span class="lbl">Photo <span class="opt">Optional</span></span>
+          <div class="photo-row">
+            <label class="btn ghost photo-pick">
+              <input type="file" accept="image/*" id="photo">
+              <span id="photoBtnText">Add a photo</span>
+            </label>
+            <button type="button" id="photoRemove" class="btn ghost" hidden>Remove</button>
+          </div>
+          <img id="photoPreview" alt="Your photo" hidden>
+          <p class="note">Only take a photo when you're parked or on foot. Location data is removed from the photo.</p>
+        </div>
+
+        <fieldset class="block contact">
+          <legend>Your contact info <span class="opt">Optional</span></legend>
+          <p class="note">Helps a reviewer follow up with a question. It's never shown on the map.</p>
+          <label class="field"><span class="lbl sm">Name</span><input name="name" autocomplete="name" maxlength="120"></label>
+          <label class="field"><span class="lbl sm">Email</span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="200"><p class="err" data-err="email"></p></label>
+          <label class="field"><span class="lbl sm">Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label>
+          <label class="check"><input type="checkbox" name="okToContact"> <span>It's OK to contact me about this report</span></label>
+          <p class="err" data-err="okToContact"></p>
+        </fieldset>
+
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <button type="submit" class="btn primary big" id="sendBtn">Send report</button>
+        <p class="fine">Not for emergencies. If someone is hurt or something in the road needs attention now, call 911. Independent community project, not run by any government agency.</p>
+      </form>
+    </div>
+
+    <div id="step-done" class="step scroll">
+      <div class="done">
+        <div class="done-sign" aria-hidden="true">
+          <svg viewBox="0 0 80 80"><rect x="14" y="14" width="52" height="52" rx="6" transform="rotate(45 40 40)" fill="#f3b61f" stroke="#1b1d20" stroke-width="4"/><path d="M27 41 l9 9 l17 -19" fill="none" stroke="#1b1d20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2 id="doneTitle">Report saved</h2>
+        <p class="ref">Reference <strong id="doneRef"></strong></p>
+        <p id="doneMsg"></p>
+        <p class="thanks">Thank you. Every close call you report is a crash someone can work to prevent.</p>
+        <div class="done-actions">
+          <button type="button" class="btn primary" id="another">Report another spot</button>
+          <button type="button" class="btn ghost" id="seeReports">See reports</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section id="view-reports" class="view" aria-label="Reports">
+    <div class="scroll">
+      <div class="rhead">
+        <div>
+          <h2>Reports</h2>
+          <p class="muted" id="rCount"></p>
+        </div>
+        <select id="fCat" aria-label="Show category"></select>
+      </div>
+      <div id="outbox" class="outbox" hidden>
+        <span id="outboxText"></span>
+        <button type="button" class="btn ghost sm" id="sendNow">Send now</button>
+      </div>
+      <div id="rmap" aria-label="Map of reports"></div>
+      <ul id="rlist" class="rlist"></ul>
+      <p id="rEmpty" class="empty" hidden>No reports yet. Reports made on this device show up here.</p>
+      <div class="exports">
+        <h3>Export</h3>
+        <p class="note">For a reviewer: open the CSV in Excel, or the GeoJSON in GIS. The backup keeps photos and can be imported on another device.</p>
+        <div class="exp-row">
+          <button type="button" class="btn ghost" id="expCsv">CSV</button>
+          <button type="button" class="btn ghost" id="expGeo">GeoJSON</button>
+          <button type="button" class="btn ghost" id="expBak">Backup</button>
+          <label class="btn ghost"><input type="file" id="impFile" accept=".json,application/json" hidden>Import</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="view-about" class="view" aria-label="About">
+    <div class="scroll prose">
+      <h2>Why this exists</h2>
+      <p>Everybody has a commute. You know those roads at their busiest, in rain, snow and glare, and you've probably had a close call at a spot that could be safer.</p>
+      <p>Road safety work usually starts from crash reports, after someone is already hurt. Close Call collects the near misses and the problems people see every day, so they can be looked at <em>before</em> the crash. Moving from reacting to preventing is how we get toward zero deaths on our roads.</p>
+
+      <h2>How to make a good report</h2>
+      <ul>
+        <li><strong>Put the pin on the exact spot.</strong> Zoom in and drag it to the lane or corner.</li>
+        <li><strong>Say which way you were going</strong> and what you saw: a car ran the light, a hill hides oncoming traffic, the turn lane backs up into traffic.</li>
+        <li><strong>Say when it happens.</strong> Rush hour, at night, when it's icy.</li>
+        <li><strong>Never use your phone while driving.</strong> Report it once you're parked or home.</li>
+      </ul>
+
+      <h2>Not for emergencies</h2>
+      <p>If someone is hurt, a signal is out, or something in the road needs attention right now, call 911.</p>
+
+      <h2>Your information</h2>
+      <p>A report holds the spot you picked, what you wrote, an optional photo and optional contact details. Photos are shrunk and their location data is removed. Contact details are for a reviewer only and are never shown on the map.</p>
+      <p id="storageNote"></p>
+
+      <h2>Who runs this</h2>
+      <p>Close Call is an independent community project. It is not run by, or affiliated with, any government agency.</p>
+      <p class="muted small">Map data &copy; OpenStreetMap contributors. Search by Nominatim. Map display by Leaflet. Version <span id="ver"></span>.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-view="report" class="active">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5v4.5M12 13.6v.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>Report</span>
+  </button>
+  <button type="button" data-view="reports">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Reports</span><b class="badge" id="badge" hidden></b>
+  </button>
+  <button type="button" data-view="about">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.2v.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>About</span>
+  </button>
+</nav>
+
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="sheet-card">
+    <button type="button" class="sheet-x" id="sheetClose" aria-label="Close">&times;</button>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<div id="safety" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="safetyTitle">
+  <div class="modal-card">
+    <h2 id="safetyTitle">Before you start</h2>
+    <p><strong>Don't use this while driving.</strong> Pull over, or report it when you get where you're going.</p>
+    <p>This isn't for emergencies. If someone is hurt or something in the road needs attention now, call 911.</p>
+    <button type="button" class="btn primary big" id="safetyOk">Got it</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="geo.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
