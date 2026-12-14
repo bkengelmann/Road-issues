@@ -6,7 +6,7 @@ window.CC_CONFIG = {
   // device that made them (good for trying the app out).
   // Paste a Google Apps Script web app URL here (see backend/README.md)
   // and every report also goes to your Google Sheet.
-  endpoint: '',
+  endpoint: 'https://script.google.com/macros/s/AKfycbxWwkBPAglN8HgdTdyvodUa3aCQIZPFAT19O9YIQKFcFMCmI87Pzp0h9KSJLwGFKhlVBw/exec',
 
   // Map starts here the first time (Sioux Falls, SD).
   defaultCenter: [43.5446, -96.7311],
