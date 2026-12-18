@@ -1,5 +1,5 @@
 // Close Call offline shell. Bump VERSION when files change.
-const VERSION = 'closecall-1.1.3-op2';
+const VERSION = 'closecall-1.1.3-op3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'geo.js', 'store.js', 'config.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/apple-touch-icon.png'];
